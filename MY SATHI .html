@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy"
+content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MySathi Image Resizer</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(135deg,#2563eb,#1e3a8a);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+.container{
+    background:#fff;
+    padding:25px;
+    width:430px;
+    border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+    text-align:center;
+}
+h2{margin-bottom:5px;}
+.secure{color:green;font-size:14px;margin-bottom:15px;}
+input,button{margin:6px 4px;padding:8px;}
+input[type="number"]{width:90px;}
+button{
+    background:#2563eb;
+    color:#fff;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+button:hover{background:#1d4ed8;}
+canvas{
+    margin-top:15px;
+    max-width:100%;
+    border:1px solid #ddd;
+}
+.footer{
+    margin-top:15px;
+    font-size:12px;
+    color:#555;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🔒 MySathi Image Resizer</h2>
+    <div class="secure">Secure • Private • No Upload</div>
+
+    <input type="file" id="upload" accept="image/*"><br>
+
+    Width: <input type="number" id="width">
+    Height: <input type="number" id="height"><br>
+
+    <label>
+        <input type="checkbox" id="lockRatio" checked>
+        Lock Aspect Ratio
+    </label><br>
+
+    🎯 Target Size (KB):
+    <input type="number" id="targetKB" placeholder="Optional"><br>
+
+    Quality:
+    <input type="range" id="quality" min="0.1" max="1" step="0.05" value="0.9"><br>
+
+    <button onclick="resizeImage()">Resize</button>
+    <button onclick="downloadImage()">Download</button>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="footer">
+        © 2026 MySathi | All Rights Reserved
+    </div>
+</div>
+
+<script>
+let image = new Image();
+let originalWidth, originalHeight;
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+document.getElementById("upload").addEventListener("change", function(e){
+    const file = e.target.files[0];
+    if(!file || !file.type.startsWith("image/")){
+        alert("Valid image upload karein.");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(event){
+        image.onload = function(){
+            originalWidth = image.width;
+            originalHeight = image.height;
+            canvas.width = originalWidth;
+            canvas.height = originalHeight;
+            ctx.drawImage(image,0,0);
+            document.getElementById("width").value = originalWidth;
+            document.getElementById("height").value = originalHeight;
+        }
+        image.src = event.target.result;
+    }
+    reader.readAsDataURL(file);
+});
+
+document.getElementById("width").addEventListener("input", function(){
+    if(document.getElementById("lockRatio").checked){
+        const ratio = originalHeight/originalWidth;
+        document.getElementById("height").value = Math.round(this.value * ratio);
+    }
+});
+
+function resizeImage(){
+    const w = parseInt(document.getElementById("width").value);
+    const h = parseInt(document.getElementById("height").value);
+    if(!w || !h) return alert("Width aur Height enter karein");
+
+    canvas.width = w;
+    canvas.height = h;
+    ctx.drawImage(image,0,0,w,h);
+}
+
+function downloadImage(){
+    const targetKB = parseInt(document.getElementById("targetKB").value);
+    let quality = parseFloat(document.getElementById("quality").value);
+
+    if(targetKB){
+        let dataURL;
+        let currentKB;
+
+        do{
+            dataURL = canvas.toDataURL("image/jpeg", quality);
+            currentKB = (dataURL.length * 0.75) / 1024;
+            quality -= 0.05;
+        } while(currentKB > targetKB && quality > 0.1);
+
+        downloadFile(dataURL);
+    } else {
+        const dataURL = canvas.toDataURL("image/jpeg", quality);
+        downloadFile(dataURL);
+    }
+}
+
+function downloadFile(dataURL){
+    const link = document.createElement("a");
+    link.download = "mysathi-image.jpg";
+    link.href = dataURL;
+    link.click();
+}
+</script>
+
+</body>
+</html>
